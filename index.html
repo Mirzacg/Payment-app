@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Novčanik</title>
+<meta name="description" content="Nekustodijalni novčanik za Bitcoin, Ethereum, USDC i USDT: čuvanje, primanje i plaćanje.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https:; object-src 'none'; base-uri 'none'">
+<meta name="theme-color" content="#0b0b10">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--card:light-dark(#f4f6f5,#0f1f17);--ink:light-dark(#0b0b10,#eef5f1);--mute:light-dark(#5b6360,#93a49b);--line:light-dark(#e1e6e3,#1d3327);--acc:#00a862;--accInk:#fff;--mist:light-dark(#eafaf2,#0c2a1c);--warn:light-dark(#b45309,#fbbf24);--bad:light-dark(#c62828,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(28px,6vw,40px);letter-spacing:-.02em}
+h2{font-size:22px}
+p{margin:.4em 0}
+a{color:var(--acc)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:48px;padding:0 18px;font-weight:600;background:var(--card);border:1px solid var(--line)}
+button.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+button.bad{color:var(--bad)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg);font-size:16px}
+textarea{min-height:96px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 140px}
+.muted{color:var(--mute);font-size:14px}
+.err{color:var(--bad);font-size:14px;min-height:1.2em}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#app{max-width:620px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0}
+header{display:flex;align-items:center;gap:10px;padding:14px 18px}
+header .logo{font-weight:800;font-size:18px;flex:1;display:flex;align-items:center;gap:8px}
+.badge{background:var(--warn);color:#fff;font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px}
+.badge.main{background:#c62828}
+header button{min-height:44px;padding:0 14px;font-size:14px}
+main{flex:1;padding:0 18px 110px}
+.screen{display:none}.screen.on{display:block}
+</style>
+<div id="app">
+<header id="hdr" class="hide">
+  <div class="logo"><img src="icon.svg" width="28" height="28" alt="">Novčanik <span class="badge" id="netBadge">TESTNET</span></div>
+  <button id="lockBtn" aria-label="Zaključaj">Zaključaj</button>
+</header>
+<main>
+
+<style>
+.hero{background:var(--acc);color:#fff;margin:0 -18px 20px;padding:42px 22px 34px}
+.hero p{opacity:.92;max-width:44ch}
+.hero .coins{display:flex;gap:10px;margin:20px 0 6px}
+.hero .coins span{background:rgba(255,255,255,.18);border-radius:99px;padding:6px 14px;font-weight:700;font-size:14px}
+.stack-btn{display:grid;gap:10px;margin-top:18px}
+.note{background:var(--mist);border-radius:14px;padding:14px 16px;font-size:14px;margin:16px 0}
+</style>
+<section class="screen" id="s-welcome">
+  <div class="hero">
+    <h1>Tvoj kripto novčanik za plaćanja</h1>
+    <p>Čuvaj, primaj i šalji Bitcoin, Ethereum, USDC i USDT. Ključevi ostaju samo na ovom uređaju, šifrirani tvojom lozinkom. Nitko drugi, ni mi, nema pristup tvojim sredstvima.</p>
+    <div class="coins"><span>BTC</span><span>ETH</span><span>USDC</span><span>USDT</span></div>
+  </div>
+  <div class="stack-btn">
+    <button class="pri" data-go="create">Napravi novi novčanik</button>
+    <button data-go="import">Uvezi postojeći (12 ili 24 riječi)</button>
+  </div>
+  <div class="note"><b>Ti si jedini vlasnik ključeva.</b> Frazu za oporavak zapiši na papir i čuvaj je na sigurnom: ako je izgubiš, sredstva se ne mogu vratiti. Aplikacija nudi testni način (testnet) za probu bez pravog novca.</div>
+</section>
+
+<style>
+.words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0;counter-reset:w}
+.words div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-weight:600;font-size:15px;counter-increment:w}
+.words div::before{content:counter(w);color:var(--mute);font-size:12px;margin-right:6px;font-weight:400}
+.blur .words div{filter:blur(6px)}
+.check{display:flex;gap:10px;align-items:flex-start;margin:14px 0;color:var(--ink);font-size:15px}
+.check input{width:22px;min-height:22px;height:22px;flex:none;margin-top:2px}
+</style>
+<section class="screen" id="s-create">
+  <h2>Zapiši svoju frazu za oporavak</h2>
+  <p class="muted">Ovih 12 riječi su jedini način da vratiš novčanik ako izgubiš uređaj ili lozinku. Zapiši ih na papir, redom. Nikome ih ne pokazuj.</p>
+  <div id="phraseBox" class="blur"><div class="words" id="phraseWords"></div></div>
+  <div class="row"><button id="revealBtn">Prikaži riječi</button><button id="copyPhraseBtn">Kopiraj</button></div>
+  <label class="check"><input type="checkbox" id="savedChk"> Zapisao/la sam frazu na sigurno mjesto.</label>
+  <button class="pri" id="toConfirmBtn" disabled style="width:100%">Dalje</button>
+  <button data-go="welcome" style="width:100%;margin-top:10px">Natrag</button>
+</section>
+
+<section class="screen" id="s-confirm">
+  <h2>Provjera fraze</h2>
+  <p class="muted">Upiši tražene riječi da potvrdiš da si ih zapisao/la.</p>
+  <div id="confirmFields"></div>
+  <p class="err" id="confirmErr"></p>
+  <button class="pri" id="confirmBtn" style="width:100%">Potvrdi</button>
+  <button data-go="create" style="width:100%;margin-top:10px">Natrag</button>
+</section>
+
+<section class="screen" id="s-import">
+  <h2>Uvezi novčanik</h2>
+  <label for="importPhrase">Fraza za oporavak (12 ili 24 riječi, odvojene razmakom)</label>
+  <textarea id="importPhrase" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+  <p class="err" id="importErr"></p>
+  <button class="pri" id="importBtn" style="width:100%">Dalje</button>
+  <button data-go="welcome" style="width:100%;margin-top:10px">Natrag</button>
+</section>
+
+<section class="screen" id="s-password">
+  <h2>Postavi lozinku</h2>
+  <p class="muted">Lozinka šifrira frazu na ovom uređaju. Najmanje 8 znakova.</p>
+  <label for="pw1">Lozinka</label><input type="password" id="pw1" autocomplete="new-password">
+  <label for="pw2">Ponovi lozinku</label><input type="password" id="pw2" autocomplete="new-password">
+  <p class="err" id="pwErr"></p>
+  <button class="pri" id="savePwBtn" style="width:100%">Spremi novčanik</button>
+</section>
+
+<section class="screen" id="s-unlock">
+  <div class="hero"><h1>Dobro došao natrag</h1><p>Upiši lozinku za otključavanje novčanika.</p></div>
+  <form id="unlockForm">
+    <label for="unlockPw">Lozinka</label><input type="password" id="unlockPw" autocomplete="current-password">
+    <p class="err" id="unlockErr"></p>
+    <button class="pri" style="width:100%">Otključaj</button>
+  </form>
+  <p class="muted" style="margin-top:20px">Zaboravio/la si lozinku? Obriši novčanik s ovog uređaja i uvezi ga ponovno frazom za oporavak.</p>
+  <button class="bad" id="forgotBtn" style="width:100%">Obriši i uvezi frazom</button>
+</section>
+
+<style>
+.total{background:var(--acc);color:#fff;margin:0 -18px 18px;padding:26px 22px}
+.total .lbl{font-size:14px;opacity:.9}
+.total .act{display:flex;gap:10px;margin-top:16px}
+.total .act button{flex:1;background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.3)}
+.assets{display:grid;gap:10px}
+.asset{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.ico{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#fff;font-size:15px}
+.asset .nm{flex:1}
+.asset .nm b{display:block}
+.asset .amt{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.asset .amt small{display:block;color:var(--mute);font-weight:400;font-size:12px}
+</style>
+<section class="screen" id="s-home">
+  <div class="total">
+    <div class="lbl" id="homeLbl">Testna sredstva</div>
+    <h1 id="homeTitle">Tvoj novčanik</h1>
+    <div class="act"><button data-tab="send">Pošalji</button><button data-tab="receive">Primi</button><button id="refreshBtn">Osvježi</button></div>
+  </div>
+  <div class="assets" id="assetList"></div>
+  <a href="#" data-tab="fiat" class="asset" id="fiatSummary" style="margin-top:10px;text-decoration:none;color:inherit"></a>
+  <p class="muted" id="updated" style="margin-top:12px"></p>
+  <div class="note" id="faucetNote">Prazno? Uzmi besplatne testne novčiće u <a href="#" data-tab="settings">Postavkama → Faucet</a>.</div>
+  <div class="note hide" id="buyNote">Želiš kupiti kripto karticom ili bankovnim prijenosom? <a href="#" data-tab="fiat">Fiat → Kupi / prodaj</a>.</div>
+</section>
+
+<style>
+.seg{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;flex-wrap:wrap}
+.seg button{flex:1 1 60px;min-height:44px;border:0;background:transparent;border-radius:10px}
+.seg button.on{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.12);color:var(--acc)}
+.inline{display:flex;gap:8px}.inline input{flex:1}.inline button{flex:none}
+.review{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 16px;margin:16px 0}
+.review div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.review div:last-child{border:0}
+.review span:first-child{color:var(--mute);font-size:14px;flex:none}
+.review span:last-child{text-align:right;font-weight:600;overflow-wrap:anywhere}
+.ok{background:var(--mist);border-radius:16px;padding:18px;margin-top:16px}
+html[data-net=mainnet] #reviewWarn,#mainAck .note{background:light-dark(#fdecea,#3a1414)}
+</style>
+<section class="screen" id="s-send">
+  <h2>Pošalji plaćanje</h2>
+  <div class="seg" id="sendAssets" role="tablist"></div>
+  <form id="sendForm">
+    <label for="sendTo">Adresa primatelja</label>
+    <input id="sendTo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="tb1q… ili 0x…">
+    <label for="sendAmt">Iznos <span id="sendUnit"></span></label>
+    <div class="inline"><input id="sendAmt" inputmode="decimal" placeholder="0.00" autocomplete="off"><button type="button" id="maxBtn">MAX</button></div>
+    <p class="muted" id="sendAvail"></p>
+    <div id="feeWrap"><label>Brzina (naknada)</label><div class="seg" id="feeSeg"><button type="button" data-f="economyFee">Sporo</button><button type="button" data-f="halfHourFee" class="on">Normalno</button><button type="button" data-f="fastestFee">Brzo</button></div></div>
+    <p class="err" id="sendErr"></p>
+    <button class="pri" id="reviewBtn" style="width:100%">Pregledaj</button>
+  </form>
+  <div id="sendReview" class="hide">
+    <div class="review" id="reviewBox"></div>
+    <p class="note" id="reviewWarn"></p>
+    <label class="check hide" id="ackWrap"><input type="checkbox" id="ackChk"> Provjerio/la sam adresu i iznos. Razumijem da se transakcija ne može poništiti.</label>
+    <p class="err" id="confirmSendErr"></p>
+    <div class="row"><button id="cancelSendBtn">Odustani</button><button class="pri" id="confirmSendBtn">Potvrdi i pošalji</button></div>
+  </div>
+  <div id="sendDone" class="ok hide"></div>
+</section>
+
+<style>
+.qr{background:#fff;border-radius:18px;padding:16px;width:min(280px,100%);margin:18px auto;display:block}
+.qr svg{display:block;width:100%;height:auto}
+.addr{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:center}
+</style>
+<section class="screen" id="s-receive">
+  <h2>Primi ili zatraži plaćanje</h2>
+  <div class="seg" id="recvAssets"></div>
+  <div class="qr" id="qrBox" aria-label="QR kod"></div>
+  <div class="addr mono" id="recvAddr"></div>
+  <div class="row" style="margin-top:10px"><button id="copyAddrBtn">Kopiraj adresu</button></div>
+  <label for="reqAmt">Iznos za zahtjev (neobavezno)</label>
+  <input id="reqAmt" inputmode="decimal" placeholder="npr. 0.001" autocomplete="off">
+  <p class="muted">QR kod tada sadrži zahtjev za plaćanje s iznosom koji novčanik platitelja automatski popuni.</p>
+  <div class="row"><button id="copyUriBtn">Kopiraj zahtjev za plaćanje</button></div>
+  <p class="mono muted" id="recvUri" style="margin-top:8px"></p>
+  <p class="muted" id="recvNote"></p>
+</section>
+
+<style>
+.tx{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.tx .d{flex:1}
+.tx .v{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.in{color:var(--acc)}
+</style>
+<section class="screen" id="s-history">
+  <h2>Povijest</h2>
+  <div class="seg" id="histSeg"><button data-h="btc" class="on">Bitcoin</button><button data-h="eth">Ethereum i tokeni</button></div>
+  <div id="histList" style="margin-top:8px"></div>
+</section>
+
+<style>
+.ftotal{background:#0b0b10;color:#fff;margin:14px -18px 16px;padding:24px 22px}
+.ftotal .lbl{display:flex;align-items:center;gap:8px;font-size:14px;opacity:.9}
+.ftotal select{width:auto;min-height:36px;padding:4px 10px;background:#1c1c24;color:#fff;border-color:#33333d}
+.ftotal p{font-size:13px;opacity:.7}
+.ftotal h1{margin:.25em 0 0;font-variant-numeric:tabular-nums}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 16px 16px;margin:12px 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chips button{min-height:40px;font-size:14px;padding:0 12px}
+.quote{background:var(--mist);border-radius:16px;padding:6px 16px;margin:16px 0}
+.quote div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.quote div:last-child{border:0}
+.quote b{font-variant-numeric:tabular-nums;text-align:right}
+.swap{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:end}
+.swap button{min-height:48px;padding:0 12px}
+h3.sub{font-size:17px;margin:22px 0 4px}
+.btnlink{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:var(--acc);color:#fff;font-weight:600;text-decoration:none;margin-top:8px}
+.btnlink.off{opacity:.5;pointer-events:none}
+.out{color:var(--ink)}
+</style>
+<section class="screen" id="s-fiat">
+  <h2 id="fiatTitle">Fiat <span class="badge" id="fiatBadge">SANDBOX</span></h2>
+  <div class="seg" id="fiatTabs"><button data-ft="ramp">Kupi / prodaj</button><button data-ft="overview" class="on">Uvid</button><button data-ft="pay">Plaćanje</button><button data-ft="fx">Konverzija</button></div>
+
+  <div id="ft-ramp" class="hide">
+    <p style="margin-top:14px">Kupi ili prodaj kripto karticom, bankovnim prijenosom ili Apple/Google Payem preko licenciranog partnera (Ramp Network). Partner provodi provjeru identiteta i plaćanje; kripto stiže izravno na tvoju adresu u ovom novčaniku.</p>
+    <label>Što želiš?</label>
+    <div class="seg" id="rampFlow"><button type="button" data-f="ONRAMP" class="on">Kupi kripto</button><button type="button" data-f="OFFRAMP">Prodaj kripto</button></div>
+    <label>Kriptovaluta</label>
+    <div class="seg" id="rampAsset"></div>
+    <label>Tvoja adresa (popunjava se automatski)</label>
+    <div class="addr mono" id="rampAddr"></div>
+    <p class="err" id="rampErr"></p>
+    <a class="btnlink" id="rampGo" target="_blank" rel="noopener">Nastavi na Ramp</a>
+    <p class="muted" id="rampNote"></p>
+  </div>
+
+  <div id="ft-overview">
+    <div class="ftotal">
+      <div class="lbl">Ukupno u <select id="fiatBase" aria-label="Valuta ukupnog iznosa"></select></div>
+      <h1 id="fiatTotal">—</h1>
+      <p id="fiatRateInfo"></p>
+    </div>
+    <div class="assets" id="fiatAccounts"></div>
+    <div class="row" style="margin-top:12px"><button id="openDepositBtn">Testna uplata</button><button id="openAccBtn">Novi valutni račun</button></div>
+    <div class="panel hide" id="depositPanel">
+      <label for="depCur">Uplati na račun</label><select id="depCur"></select>
+      <label for="depAmt">Iznos</label><input id="depAmt" inputmode="decimal" placeholder="1000" autocomplete="off">
+      <p class="muted">Sandbox: simulira dolaznu uplatu da možeš isprobati plaćanja i konverzije.</p>
+      <p class="err" id="depErr"></p>
+      <button class="pri" id="depBtn" style="width:100%">Uplati</button>
+    </div>
+    <div class="panel hide" id="accPanel">
+      <label for="newAccCur">Valuta</label><select id="newAccCur"></select>
+      <p class="err" id="accErr"></p>
+      <button class="pri" id="newAccBtn" style="width:100%">Otvori račun</button>
+    </div>
+    <h3 class="sub">Transakcije</h3>
+    <div class="seg" id="fiatTxFilter"><button data-tf="all" class="on">Sve</button><button data-tf="payment">Plaćanja</button><button data-tf="fx">Konverzije</button><button data-tf="deposit">Uplate</button></div>
+    <div id="fiatTxs"></div>
+  </div>
+
+  <div id="ft-pay" class="hide">
+    <form id="fiatPayForm">
+      <label for="payFrom">S računa</label><select id="payFrom"></select>
+      <div id="payRecipients"></div>
+      <label for="payName">Ime i prezime ili naziv primatelja</label><input id="payName" autocomplete="off">
+      <label for="payIban">IBAN primatelja</label><input id="payIban" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="HR12 1001 0051 8630 0016 0">
+      <p class="muted" id="ibanHint"></p>
+      <label for="payAmt">Iznos</label><input id="payAmt" inputmode="decimal" placeholder="0,00" autocomplete="off">
+      <label for="payRef">Opis plaćanja / poziv na broj</label><input id="payRef" maxlength="140" autocomplete="off">
+      <label class="check"><input type="checkbox" id="paySave"> Spremi primatelja</label>
+      <p class="err" id="payErr"></p>
+      <button class="pri" style="width:100%">Pregledaj plaćanje</button>
+    </form>
+    <div id="payReview" class="hide">
+      <div class="review" id="payReviewBox"></div>
+      <p class="err" id="payConfErr"></p>
+      <div class="row"><button id="payCancel">Odustani</button><button class="pri" id="payConfirm">Potvrdi plaćanje</button></div>
+    </div>
+    <div id="payDone" class="ok hide"></div>
+  </div>
+
+  <div id="ft-fx" class="hide">
+    <div class="swap">
+      <div><label for="fxFrom">Iz</label><select id="fxFrom"></select></div>
+      <button type="button" id="fxSwap" aria-label="Zamijeni smjer">⇄</button>
+      <div><label for="fxTo">U</label><select id="fxTo"></select></div>
+    </div>
+    <label for="fxAmt">Iznos</label><input id="fxAmt" inputmode="decimal" placeholder="100" autocomplete="off">
+    <p class="muted" id="fxAvail"></p>
+    <div class="quote hide" id="fxQuote"></div>
+    <p class="err" id="fxErr"></p>
+    <button class="pri" id="fxBtn" style="width:100%" disabled>Konvertiraj</button>
+    <div id="fxDone" class="ok hide"></div>
+    <p class="muted" style="margin-top:14px">Tečajevi: ECB (Frankfurter) za valute, CoinGecko za kripto. Fiat↔fiat se izvršava u sandboxu; kripto parovi služe kao kalkulator tržišne vrijednosti.</p>
+  </div>
+</section>
+
+<style>
+.set{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.set h3{font-size:17px}
+.links a{display:block;padding:8px 0}
+</style>
+<section class="screen" id="s-settings">
+  <h2>Postavke</h2>
+  <div class="set" id="netSet">
+    <h3>Mreža</h3>
+    <div class="seg" id="netSeg"><button data-n="testnet">Testnet (proba)</button><button data-n="mainnet">Mainnet (pravi novac)</button></div>
+    <div id="mainAck" class="hide" style="margin-top:12px">
+      <p class="note"><b>Prelaziš na pravi novac.</b> Adrese i stanja su drugačiji nego na testnetu (ista fraza, druge adrese). Pogrešno poslana sredstva ne mogu se vratiti. Aplikacija ne zna tvoju frazu i ne može ti pomoći ako je izgubiš.</p>
+      <label class="check"><input type="checkbox" id="mainAckChk"> Razumijem rizike i imam sigurno zapisanu frazu za oporavak.</label>
+      <button class="pri" id="mainGoBtn" style="width:100%" disabled>Prijeđi na mainnet</button>
+    </div>
+  </div>
+  <div class="set" id="faucetSet">
+    <h3>Faucet — besplatni testni novčići</h3>
+    <div class="links">
+      <a href="https://mempool.space/testnet4/faucet" target="_blank" rel="noopener">Bitcoin testnet4 faucet (mempool.space)</a>
+      <a href="https://cloud.google.com/application/web3/faucet/ethereum/sepolia" target="_blank" rel="noopener">Sepolia ETH faucet (Google Cloud)</a>
+      <a href="https://faucet.circle.com/" target="_blank" rel="noopener">USDC na Sepoliji (Circle faucet)</a>
+    </div>
+    <p class="muted">Za tokene ti treba i malo Sepolia ETH za naknadu (gas).</p>
+  </div>
+  <div class="set">
+    <h3>Dodaj token (ERC-20)</h3>
+    <p class="muted" id="tokHelp"></p>
+    <div class="inline"><input id="tokAddr" placeholder="0x…" autocomplete="off" spellcheck="false"><button id="addTokBtn">Dodaj</button></div>
+    <p class="err" id="tokErr"></p>
+    <div id="tokList"></div>
+  </div>
+  <div class="set">
+    <h3>Fiat (sandbox)</h3>
+    <label for="cfgFx">Tečajna lista (Frankfurter / ECB)</label><input id="cfgFx" spellcheck="false">
+    <label for="cfgCg">Kripto cijene (CoinGecko)</label><input id="cfgCg" spellcheck="false">
+    <label for="cfgFee">Naknada za konverziju (%)</label><input id="cfgFee" inputmode="decimal">
+    <div class="row" style="margin-top:12px"><button id="saveFiatCfgBtn">Spremi</button><button class="bad" id="resetFiatBtn">Obriši sandbox podatke</button></div>
+    <p class="muted" id="fiatCfgMsg"></p>
+  </div>
+  <div class="set">
+    <h3 id="netsTitle">Mrežne adrese</h3>
+    <label for="cfgBtc" id="cfgBtcLbl">Bitcoin API (Esplora)</label><input id="cfgBtc" spellcheck="false">
+    <label for="cfgEth" id="cfgEthLbl">Ethereum RPC</label><input id="cfgEth" spellcheck="false">
+    <div class="row" style="margin-top:12px"><button id="saveCfgBtn">Spremi</button><button id="resetCfgBtn">Vrati zadano</button></div>
+    <p class="muted" id="cfgMsg"></p>
+  </div>
+  <div class="set">
+    <h3>Sigurnost</h3>
+    <label for="lockMin">Automatsko zaključavanje nakon neaktivnosti</label>
+    <select id="lockMin"><option value="5">5 minuta</option><option value="10">10 minuta</option><option value="30">30 minuta</option></select>
+    <label for="showPw">Prikaži frazu za oporavak (upiši lozinku)</label>
+    <div class="inline"><input type="password" id="showPw" autocomplete="current-password"><button id="showPhraseBtn">Prikaži</button></div>
+    <p class="err" id="showErr"></p>
+    <div id="shownPhrase"></div>
+  </div>
+  <div class="set">
+    <h3>Obriši novčanik s uređaja</h3>
+    <p class="muted">Bez fraze za oporavak sredstva se više ne mogu vratiti. Za potvrdu upiši OBRIŠI.</p>
+    <div class="inline"><input id="delConfirm" autocomplete="off"><button class="bad" id="delBtn">Obriši</button></div>
+  </div>
+  <p class="muted">Putanje ključeva: Bitcoin m/84'/0'/0'/0/0 (testnet m/84'/1'/0'/0/0) · Ethereum m/44'/60'/0'/0/0. Kompatibilno s drugim BIP39 novčanicima.</p>
+  <p class="muted" id="legalLinks"></p>
+</section>
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav .in-nav{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+nav button{border:0;background:none;border-radius:0;min-height:62px;font-size:12px;font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 2px}
+nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--acc)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+<nav id="nav" class="hide"><div class="in-nav">
+  <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Početna</button>
+  <button data-tab="send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Pošalji</button>
+  <button data-tab="receive"><svg viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>Primi</button>
+  <button data-tab="fiat"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></svg>Fiat</button>
+  <button data-tab="history"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Povijest</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Postavke</button>
+</div></nav>
+<div class="toast" id="toast" role="status"></div>
+</div>
+
+<script src="lib/ethers.umd.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="config.js"></script>
+<script src="core.js"></script>
+<script src="fiat.js"></script>
+<script src="app.js"></script>
+<script src="fiat-ui.js"></script>
+</body>
+</html>

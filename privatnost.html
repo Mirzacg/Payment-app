@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pravila privatnosti — Novčanik</title><link rel="stylesheet" href="legal.css"></head>
+<body><main>
+<p class="draft"><b>NACRT</b> — prije objave neka ga pregleda odvjetnik i popuni prazna polja.</p>
+<h1>Pravila privatnosti</h1>
+<p>Vrijedi od: <span class="blank"></span> · Operater: <span class="blank"></span>, adresa: <span class="blank"></span>, e-pošta: <span class="blank"></span></p>
+
+<h2>1. Ukratko</h2>
+<p>Novčanik je nekustodijalan: ključevi i fraza za oporavak nastaju i ostaju samo na tvom uređaju, šifrirani tvojom lozinkom. Mi nemamo poslužitelj s korisničkim računima, ne vodimo bazu korisnika i ne možemo vidjeti ni pomaknuti tvoja sredstva.</p>
+
+<h2>2. Što se sprema na tvom uređaju</h2>
+<ul>
+<li>šifrirana fraza za oporavak (AES-256-GCM, ključ izveden iz lozinke),</li>
+<li>postavke (mreža, dodani tokeni, adrese API-ja), popis adresa na koje si slao/la i zapis poslanih Ethereum transakcija,</li>
+<li>spremljeni tečajevi i, u testnom načinu, simulirani fiat računi.</li>
+</ul>
+<p>Ovi podaci ne napuštaju uređaj. Brišeš ih opcijom „Obriši novčanik” ili brisanjem podataka preglednika.</p>
+
+<h2>3. Treće strane s kojima aplikacija komunicira</h2>
+<p>Da bi prikazala stanja i poslala transakcije, aplikacija se izravno iz tvog preglednika spaja na sljedeće servise. Oni vide tvoju IP adresu i javne adrese novčanika koje upituješ:</p>
+<ul>
+<li>mempool.space — stanje i slanje Bitcoin transakcija,</li>
+<li>publicnode.com — Ethereum čvor (stanja, slanje transakcija),</li>
+<li>CoinGecko — tržišne cijene kriptovaluta,</li>
+<li>Frankfurter (ECB tečajevi) — tečajevi valuta,</li>
+<li>pružatelj hostinga ove stranice (<span class="blank"></span>) — tehnički zapisi pristupa,</li>
+<li>Ramp Network — samo kad sam/a otvoriš kupnju ili prodaju; tada Ramp kao zasebni rukovatelj obrađuje tvoje podatke za provjeru identiteta i plaćanje prema svojim pravilima privatnosti.</li>
+</ul>
+<p>Adrese API-ja možeš promijeniti u Postavkama (npr. na vlastiti čvor).</p>
+
+<h2>4. Što ne radimo</h2>
+<p>Ne koristimo kolačiće za praćenje, analitiku ni oglase i ne prodajemo podatke.</p>
+
+<h2>5. Javnost blockchaina</h2>
+<p>Transakcije na Bitcoin i Ethereum mreži su javne i trajne. Svatko može vidjeti stanje i povijest javne adrese.</p>
+
+<h2>6. Tvoja prava</h2>
+<p>Prema GDPR-u imaš pravo na pristup, ispravak, brisanje, ograničenje obrade i prigovor nadzornom tijelu (<span class="blank"></span>). Budući da tvoje podatke ne držimo, većinu prava ostvaruješ izravno na uređaju. Za pitanja: <span class="blank"></span>.</p>
+</main></body></html>
